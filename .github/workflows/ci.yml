@@ -1,0 +1,61 @@
+# Copyright (C) 2026 taylanot
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+name: CI
+
+on:
+  pull_request:
+    branches: [main, develop]
+  push:
+    branches: [develop]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  check:
+    name: Format, lint and test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Repository rules
+        run: |
+          if git ls-files | grep -E '\.db(-journal|-wal|-shm)?$'; then
+            echo "A database file is tracked. Remove it from the repository." >&2
+            exit 1
+          fi
+          missing=0
+          for file in $(git ls-files 'src/*.rs'); do
+            if ! head -n 2 "$file" | grep -q 'Copyright (C) .* taylanot' \
+              || ! head -n 2 "$file" | grep -q 'SPDX-License-Identifier: AGPL-3.0-or-later'; then
+              echo "$file has no licence header" >&2
+              missing=1
+            fi
+          done
+          exit $missing
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Formatting
+        run: cargo fmt --all -- --check
+
+      - name: Lints
+        run: cargo clippy --all-targets --locked -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Release build
+        run: cargo build --release --locked

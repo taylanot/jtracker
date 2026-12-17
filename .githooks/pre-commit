@@ -1,0 +1,38 @@
+#!/usr/bin/env bash
+# Copyright (C) 2026 taylanot
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Runs before every commit: no databases, a licence header on every Rust file, then the same
+# formatting, lint and test checks as CI. Install once with:  git config core.hooksPath .githooks
+# Skip in an emergency with:  git commit --no-verify
+set -euo pipefail
+cd "$(git rev-parse --show-toplevel)"
+
+staged() { git diff --cached --name-only --diff-filter=ACM -- "$@"; }
+
+# 1. The databases hold personal job data and attachments.
+if git diff --cached --name-only | grep -E '\.db(-journal|-wal|-shm)?$'; then
+    echo "pre-commit: a database file is staged (see above). Unstage it: git restore --staged <file>" >&2
+    exit 1
+fi
+
+# 2. Every Rust file starts with the copyright and licence lines.
+missing=0
+while IFS= read -r file; do
+    if ! head -n 2 "$file" | grep -q 'Copyright (C) .* taylanot' \
+        || ! head -n 2 "$file" | grep -q 'SPDX-License-Identifier: AGPL-3.0-or-later'; then
+        echo "pre-commit: $file has no licence header (first two lines of any src/*.rs)" >&2
+        missing=1
+    fi
+done < <(staged '*.rs')
+[ "$missing" -eq 0 ] || exit 1
+
+# 3. Formatting, lints and tests, only when Rust or Cargo files changed.
+if [ -n "$(staged '*.rs' 'Cargo.toml' 'Cargo.lock')" ]; then
+    echo "pre-commit: cargo fmt --check"
+    cargo fmt --all -- --check
+    echo "pre-commit: cargo clippy"
+    cargo clippy --all-targets --locked -- -D warnings
+    echo "pre-commit: cargo test"
+    cargo test --locked --quiet
+fi

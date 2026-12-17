@@ -1,0 +1,11 @@
+# Copyright (C) 2026 taylanot
+# SPDX-License-Identifier: AGPL-3.0-or-later
+
+# Build output
+/target
+
+# Your data: the tracker databases hold job postings, notes and attachments (CVs, letters)
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
