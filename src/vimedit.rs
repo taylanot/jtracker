@@ -781,8 +781,8 @@ impl VimEditor {
             return self.lines[from.0][from.1..to.1].iter().collect();
         }
         let mut parts: Vec<String> = vec![self.lines[from.0][from.1..].iter().collect()];
-        for r in from.0 + 1..to.0 {
-            parts.push(self.lines[r].iter().collect());
+        for line in &self.lines[from.0 + 1..to.0] {
+            parts.push(line.iter().collect());
         }
         parts.push(self.lines[to.0][..to.1].iter().collect());
         parts.join("\n")
