@@ -17,7 +17,7 @@ If you live in the terminal and know your way around `vim`, I welcome you to a y
 
 ## Requirements
 
-- Linux (x86_64 or arm64) or macOS (Apple Silicon or Intel) for the prebuilt binaries, or [Rust](https://rustup.rs) to build it yourself.
+- Linux (x86_64 or arm64) or macOS on Apple Silicon for the prebuilt binaries. On an Intel Mac, or anything else, build it yourself with [Rust](https://rustup.rs) (see Install and update).
 - The [`claude` CLI](https://docs.claude.com/en/docs/claude-code), installed and logged in. For now it is what sorts a posting's text into fields. It gets no tools and only the page text. I would like to make the language model replaceable (a local model or another provider), so jtracker does not depend on one tool.
 - Optional: a clipboard tool, so that copy and paste in the field editor reach your other programs. See [Clipboard setup](#clipboard-setup) for which one to install.
 
@@ -250,7 +250,7 @@ On `main`, with a clean working tree:
 scripts/release.sh patch      # or minor, major, or an explicit version such as 0.3.0
 ```
 
-It bumps the version in `Cargo.toml`, runs the checks, commits `Release vX.Y.Z`, tags it and, after you confirm, pushes the branch and tag. The tag starts `.github/workflows/release.yml`, which checks the code again, builds the four binaries and publishes them as a GitHub Release. When it is green, run the install command on your machines to update. A tag with a suffix such as `v0.3.0-rc1` is published as a prerelease, which the install script only uses when asked for it with `JTRACKER_VERSION`.
+It bumps the version in `Cargo.toml`, runs the checks, commits `Release vX.Y.Z`, tags it and, after you confirm, pushes the branch and tag. The tag starts `.github/workflows/release.yml`, which checks the code again, builds the three binaries (Linux x86_64 and arm64, macOS Apple Silicon) and publishes them as a GitHub Release. When it is green, run the install command on your machines to update. A tag with a suffix such as `v0.3.0-rc1` is published as a prerelease, which the install script only uses when asked for it with `JTRACKER_VERSION`.
 
 ## Contributing
 

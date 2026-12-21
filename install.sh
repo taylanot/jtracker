@@ -31,7 +31,11 @@ case "$arch" in
 esac
 case "$os" in
     Linux) target="$arch-unknown-linux-musl" ;;
-    Darwin) target="$arch-apple-darwin" ;;
+    Darwin)
+        [ "$arch" = aarch64 ] \
+            || fail "there is no prebuilt binary for Intel Macs; build from source with: cargo install --path ."
+        target="$arch-apple-darwin"
+        ;;
     *) fail "unsupported system: $os" ;;
 esac
 
