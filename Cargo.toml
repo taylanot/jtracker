@@ -3,7 +3,7 @@
 
 [package]
 name = "jtracker"
-version = "0.1.1"
+version = "0.1.2"
 edition = "2021"
 authors = ["taylanot"]
 license = "AGPL-3.0-or-later"
