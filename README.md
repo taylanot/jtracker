@@ -17,15 +17,14 @@ If you live in the terminal and know your way around `vim`, I welcome you to a y
 
 ## Requirements
 
-- [Rust](https://rustup.rs) to build it.
+- Linux (x86_64 or arm64) or macOS (Apple Silicon or Intel) for the prebuilt binaries, or [Rust](https://rustup.rs) to build it yourself.
 - The [`claude` CLI](https://docs.claude.com/en/docs/claude-code), installed and logged in. For now it is what sorts a posting's text into fields. It gets no tools and only the page text. I would like to make the language model replaceable (a local model or another provider), so jtracker does not depend on one tool.
 - Optional: a clipboard tool, so that copy and paste in the field editor reach your other programs. See [Clipboard setup](#clipboard-setup) for which one to install.
 
 ## Quick start
 
 ```sh
-git clone https://github.com/<your-user>/jtracker && cd jtracker
-cargo install --path .
+curl -fsSL https://raw.githubusercontent.com/taylanot/jtracker/main/install.sh | sh
 jtracker add https://example.com/jobs/123     # save a posting
 jtracker                                      # open the tracker
 ```
@@ -34,13 +33,22 @@ Press `a` in the tracker to add more postings, `l` to read one, `E` to edit a fi
 
 ## Install and update
 
+Prebuilt binaries for Linux and macOS are attached to each [GitHub Release](https://github.com/taylanot/jtracker/releases). The install script picks the right one for your system, checks its checksum and puts it in `~/.local/bin/jtracker`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/taylanot/jtracker/main/install.sh | sh
+```
+
+**To update, run the same command again.** It replaces the binary only when a newer release exists and never touches the database (back it up anyway, see below). `JTRACKER_VERSION=v0.2.0` installs a specific release, and `JTRACKER_INSTALL_DIR=/some/dir` installs elsewhere. `~/.local/bin` must be on your `PATH`; the script tells you if it is not. Remove jtracker with `rm ~/.local/bin/jtracker`.
+
+**From source**, with Rust installed:
+
 ```sh
 cd jtracker                   # your clone of the repository
 cargo install --path .        # builds a release binary and copies it to ~/.cargo/bin/jtracker
-jtracker                      # start the tracker from any directory
 ```
 
-`~/.cargo/bin` must be on your `PATH` (rustup adds it). To update after changing the code or pulling new commits, run the same `cargo install --path . --force` again; the database is not touched. Remove it with `cargo uninstall jtracker`.
+`~/.cargo/bin` must be on your `PATH` (rustup adds it). Update with `cargo install --path . --force`, remove with `cargo uninstall jtracker`. Keep only one of the two installs, or make sure the one you want comes first on your `PATH`.
 
 The database lives in `$XDG_DATA_HOME/jtracker/jtracker.db` (usually `~/.local/share/jtracker/jtracker.db`), whatever directory you run from. Use `--db FILE` or the `JTRACKER_DB` variable to use another file, for example `export JTRACKER_DB=~/path/to/old/jtracker.db` to keep using an existing database. Back up the tracker by copying that one file. The tools used for fetching and sorting are `claude` (on your `PATH`) and, for the clipboard, `wl-clipboard`, `xclip`, `xsel` or `pbcopy`.
 
@@ -233,6 +241,16 @@ git config core.hooksPath .githooks
 ```
 
 Before each commit it refuses staged database files and Rust files without the licence header, then runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. CI (`.github/workflows/ci.yml`) runs the same checks on pull requests to `main` and `develop` and on pushes to `develop`.
+
+### Releasing
+
+On `main`, with a clean working tree:
+
+```sh
+scripts/release.sh patch      # or minor, major, or an explicit version such as 0.3.0
+```
+
+It bumps the version in `Cargo.toml`, runs the checks, commits `Release vX.Y.Z`, tags it and, after you confirm, pushes the branch and tag. The tag starts `.github/workflows/release.yml`, which checks the code again, builds the four binaries and publishes them as a GitHub Release. When it is green, run the install command on your machines to update. A tag with a suffix such as `v0.3.0-rc1` is published as a prerelease, which the install script only uses when asked for it with `JTRACKER_VERSION`.
 
 ## Contributing
 
