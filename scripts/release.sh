@@ -38,6 +38,9 @@ sed -i.bak "0,/^version = \".*\"/s//version = \"$next\"/" Cargo.toml 2>/dev/null
 rm -f Cargo.toml.bak
 grep -q "^version = \"$next\"" Cargo.toml || fail "Cargo.toml was not updated (GNU sed needed)"
 
+# Same Rust version as CI, not whichever cargo is first on PATH.
+source .githooks/toolchain.sh
+
 cargo update --workspace --quiet   # refresh jtracker's own entry in Cargo.lock only
 cargo fmt --all -- --check
 cargo clippy --all-targets --locked -- -D warnings

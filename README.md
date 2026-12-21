@@ -240,7 +240,7 @@ Install the pre-commit hook once, after `git init` or cloning:
 git config core.hooksPath .githooks
 ```
 
-Before each commit it refuses staged database files and Rust files without the licence header, then runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. CI (`.github/workflows/ci.yml`) runs the same checks on pull requests to `main` and `develop` and on pushes to `develop`.
+Before each commit it refuses staged database files and Rust files without the licence header, then runs `cargo fmt --check`, `cargo clippy -- -D warnings` and `cargo test`. It runs them with rustup's stable Rust, the version CI uses, even if another Rust (for example Homebrew's) comes first on your `PATH`, and warns when that Rust is out of date (`rustup update stable`). Without rustup it falls back to the `cargo` on your `PATH`. CI (`.github/workflows/ci.yml`) runs the same checks on pull requests to `main` and `develop` and on pushes to `develop`.
 
 ### Releasing
 

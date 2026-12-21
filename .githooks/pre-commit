@@ -29,6 +29,8 @@ done < <(staged '*.rs')
 
 # 3. Formatting, lints and tests, only when Rust or Cargo files changed.
 if [ -n "$(staged '*.rs' 'Cargo.toml' 'Cargo.lock')" ]; then
+    # Same Rust version as CI, not whichever cargo is first on PATH.
+    source .githooks/toolchain.sh
     echo "pre-commit: cargo fmt --check"
     cargo fmt --all -- --check
     echo "pre-commit: cargo clippy"
