@@ -729,10 +729,21 @@ impl Db {
             .optional()?)
     }
 
-    /// Records a status change at `at`, and makes it the job's current status.
-    pub fn set_status(&mut self, job_id: i64, status: Status, at: DateTime<Utc>) -> Result<()> {
+    /// Records a status change at `at`, and makes it the job's current status. Returns `false`,
+    /// and records nothing, when the job already has that status.
+    pub fn set_status(&mut self, job_id: i64, status: Status, at: DateTime<Utc>) -> Result<bool> {
         let at = at.to_rfc3339();
         let tx = self.conn.transaction()?;
+        let current: Option<String> = tx
+            .query_row(
+                "SELECT status FROM jobs WHERE id = ?1",
+                params![job_id],
+                |r| r.get(0),
+            )
+            .optional()?;
+        if current.as_deref() == Some(status.as_str()) {
+            return Ok(false);
+        }
         let updated = tx.execute(
             "UPDATE jobs SET status = ?2, status_at = ?3 WHERE id = ?1",
             params![job_id, status.as_str(), at],
@@ -745,7 +756,7 @@ impl Db {
             params![job_id, status.as_str(), at],
         )?;
         tx.commit()?;
-        Ok(())
+        Ok(true)
     }
 
     pub fn list_jobs(&self) -> Result<Vec<Job>> {
@@ -1162,6 +1173,26 @@ mod tests {
             events,
             vec![Status::Applied, Status::Rejected, Status::Saved]
         );
+    }
+
+    #[test]
+    fn setting_the_current_status_again_records_nothing() {
+        let mut db = Db::open_in_memory().unwrap();
+        let SaveOutcome::Created(id) = db
+            .save_posting(&posting("https://acme.example/o/5", "Acme"))
+            .unwrap()
+        else {
+            panic!()
+        };
+        let before = db.job(id).unwrap().unwrap();
+        assert!(!db.set_status(id, Status::Saved, Utc::now()).unwrap());
+        assert_eq!(db.job(id).unwrap().unwrap(), before);
+        assert_eq!(db.status_events().unwrap().len(), 1);
+
+        assert!(db.set_status(id, Status::Applied, Utc::now()).unwrap());
+        assert!(!db.set_status(id, Status::Applied, Utc::now()).unwrap());
+        assert_eq!(db.status_events().unwrap().len(), 2);
+        assert!(db.set_status(9999, Status::Saved, Utc::now()).is_err());
     }
 
     #[test]

@@ -64,7 +64,8 @@ pub fn parse_day(s: &str) -> Result<NaiveDate> {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Report {
     pub window: Window,
-    /// Status changes inside the window, in `Status::ALL` order.
+    /// Jobs that first reached each status inside the window, in `Status::ALL` order. A job
+    /// counts once per status, however often that status was set.
     pub changes: Vec<(Status, usize)>,
     /// Jobs with an application (`applied`) inside the window.
     pub applications: usize,
@@ -74,7 +75,7 @@ pub struct Report {
     pub rejection_rate: Option<f64>,
     /// Median days from applying to rejection, over rejected applications.
     pub median_days_to_reject: Option<f64>,
-    /// Rejections inside the window, grouped by `YYYY-MM`.
+    /// Jobs first rejected inside the window, grouped by `YYYY-MM`.
     pub rejects_by_month: Vec<(String, usize)>,
 }
 
@@ -102,10 +103,14 @@ pub fn report(events: &[StatusEvent], window: Window) -> Report {
     let changes: Vec<(Status, usize)> = Status::ALL
         .into_iter()
         .map(|status| {
-            let n = parsed
-                .iter()
-                .filter(|(_, s, at)| *s == status && window.contains(*at))
-                .count();
+            let mut first: HashMap<i64, DateTime<Utc>> = HashMap::new();
+            for (job_id, _, at) in parsed.iter().filter(|(_, s, _)| *s == status) {
+                first
+                    .entry(*job_id)
+                    .and_modify(|t| *t = (*t).min(*at))
+                    .or_insert(*at);
+            }
+            let n = first.values().filter(|at| window.contains(**at)).count();
             (status, n)
         })
         .collect();
@@ -160,8 +165,8 @@ pub fn report(events: &[StatusEvent], window: Window) -> Report {
     }
 
     let mut by_month: BTreeMap<String, usize> = BTreeMap::new();
-    for (_, status, at) in &parsed {
-        if *status == Status::Rejected && window.contains(*at) {
+    for at in first_rejected.values() {
+        if window.contains(*at) {
             *by_month.entry(at.format("%Y-%m").to_string()).or_insert(0) += 1;
         }
     }
@@ -229,6 +234,31 @@ mod tests {
         assert_eq!(r.rejected_applications, 1);
         assert_eq!(r.rejection_rate, Some(1.0));
         assert_eq!(r.median_days_to_reject, Some(10.0));
+    }
+
+    #[test]
+    fn a_status_set_twice_counts_the_job_once() {
+        let events = vec![
+            ev(1, Status::Saved, "2026-01-05T09:00:00Z"),
+            ev(1, Status::Saved, "2026-02-05T09:00:00Z"),
+            ev(1, Status::Rejected, "2026-02-10T09:00:00Z"),
+            ev(1, Status::Rejected, "2026-03-10T09:00:00Z"),
+        ];
+        let now = Utc.with_ymd_and_hms(2026, 4, 1, 0, 0, 0).unwrap();
+        let r = report(&events, Window::all_time(now));
+        assert_eq!(r.count(Status::Saved), 1);
+        assert_eq!(r.count(Status::Rejected), 1);
+        assert_eq!(r.rejects_by_month, vec![("2026-02".to_string(), 1)]);
+
+        // The repeat does not count again in a later period either.
+        let march = Window::between(
+            NaiveDate::from_ymd_opt(2026, 3, 1).unwrap(),
+            NaiveDate::from_ymd_opt(2026, 3, 31).unwrap(),
+        )
+        .unwrap();
+        let r = report(&events, march);
+        assert_eq!(r.count(Status::Rejected), 0);
+        assert!(r.rejects_by_month.is_empty());
     }
 
     #[test]

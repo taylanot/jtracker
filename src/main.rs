@@ -199,8 +199,11 @@ async fn main() -> Result<()> {
         }
         Command::Set { id, status } => {
             let status = parse_status(&status)?;
-            db.set_status(id, status, chrono::Utc::now())?;
-            println!("#{id} is now {}", status.label());
+            if db.set_status(id, status, chrono::Utc::now())? {
+                println!("#{id} is now {}", status.label());
+            } else {
+                println!("#{id} is already {}. Nothing was changed.", status.label());
+            }
         }
         Command::Companies => {
             let rows = db.company_rows()?;

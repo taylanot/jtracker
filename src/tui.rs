@@ -884,8 +884,11 @@ fn jobs_key(app: &mut App, key: KeyEvent, db: &mut Db) -> Result<()> {
         KeyCode::Char(c) => {
             if let Some(status) = Status::from_key(c) {
                 if let Some((id, title)) = app.selected_job().map(|j| (j.id, j.title.clone())) {
-                    db.set_status(id, status, Utc::now())?;
-                    app.status = format!("{title}: {}", status.label());
+                    app.status = if db.set_status(id, status, Utc::now())? {
+                        format!("{title}: {}", status.label())
+                    } else {
+                        format!("{title}: already {}", status.label())
+                    };
                     app.refresh_list(db)?;
                 } else {
                     app.status = "Select a job first".to_string();
