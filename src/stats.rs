@@ -172,7 +172,7 @@ pub fn report(events: &[StatusEvent], window: Window) -> Report {
     }
 
     let rejection_rate = (!applications.is_empty())
-        .then(|| rejected_applications as f64 / applications.len() as f64);
+        .then_some(rejected_applications as f64 / applications.len() as f64);
 
     Report {
         window,
